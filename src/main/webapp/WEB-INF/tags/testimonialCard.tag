@@ -8,6 +8,8 @@
 <%@ attribute name="avatarSrc" required="false" type="java.lang.String"%>
 <%@ attribute name="avatarAlt" required="false" type="java.lang.String"%>
 <%@ attribute name="delay" required="false" type="java.lang.String"%>
+<%@ attribute name="readMoreTarget" required="false" type="java.lang.String"%>
+<%@ attribute name="university" required="false" type="java.lang.String"%>
 
 <style>
 .testimonial-card {
@@ -43,6 +45,36 @@
 	line-clamp: 5;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
+}
+
+.testimonial-card.is-truncated .testimonial-card__quote {
+	height: 112px;
+	-webkit-line-clamp: 4;
+	line-clamp: 4;
+}
+
+.testimonial-card__more {
+	display: none;
+	align-self: flex-start;
+	height: 28px;
+	margin-top: -20px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: #C41216;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 28px;
+	cursor: pointer;
+}
+
+.testimonial-card.is-truncated .testimonial-card__more {
+	display: block;
+}
+
+.testimonial-card__more:hover,
+.testimonial-card__more:focus-visible {
+	text-decoration: underline;
 }
 
 .testimonial-card__divider {
@@ -110,6 +142,14 @@
 	text-overflow: ellipsis;
 }
 
+.testimonial-card__university {
+	font-size: 12.5px;
+	color: #7A7A7A;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 @media screen and (max-width: 870px) {
 	.testimonial-card {
 		margin: 0 5%;
@@ -122,22 +162,29 @@
 	<svg class="testimonial-card__quote-mark" viewBox="0 0 30 22" fill="none" aria-hidden="true">
 		<path d="M0 22V11.6C0 4.7 4.1.7 10.4 0v3.8C6.7 4.7 4.9 6.9 4.7 10h5.7v12H0zm16 0V11.6C16 4.7 20.1.7 26.4 0v3.8c-3.7.9-5.5 3.1-5.7 6.2h5.7v12H16z" fill="#C41216" opacity="0.16" />
 	</svg>
-	<p class="testimonial-card__quote" title="${quote}">${quote}</p>
+	<p class="testimonial-card__quote">${fn:escapeXml(quote)}</p>
+	<c:if test="${not empty readMoreTarget}">
+		<button type="button" class="testimonial-card__more" data-toggle="modal"
+			data-target="${fn:escapeXml(readMoreTarget)}">Read more</button>
+	</c:if>
 	<div class="testimonial-card__divider"></div>
 	<div class="testimonial-card__person">
 		<div class="testimonial-card__avatar-ring">
 			<c:choose>
 				<c:when test="${not empty avatarSrc}">
-					<img class="testimonial-card__avatar" src="${avatarSrc}" alt="${avatarAlt}">
+					<img class="testimonial-card__avatar" src="${fn:escapeXml(avatarSrc)}" alt="${fn:escapeXml(avatarAlt)}">
 				</c:when>
 				<c:otherwise>
-					<div class="testimonial-card__avatar testimonial-card__avatar--initial" aria-hidden="true">${fn:toUpperCase(fn:substring(name, 0, 1))}</div>
+					<div class="testimonial-card__avatar testimonial-card__avatar--initial" aria-hidden="true">${fn:escapeXml(fn:toUpperCase(fn:substring(name, 0, 1)))}</div>
 				</c:otherwise>
 			</c:choose>
 		</div>
 		<div class="testimonial-card__meta">
-			<span class="testimonial-card__name">${name}</span>
-			<span class="testimonial-card__position">${position}</span>
+			<span class="testimonial-card__name"><c:out value="${name}" /></span>
+			<span class="testimonial-card__position"><c:out value="${position}" /></span>
+			<c:if test="${not empty university}">
+				<span class="testimonial-card__university"><c:out value="${university}" /></span>
+			</c:if>
 		</div>
 	</div>
 </div>

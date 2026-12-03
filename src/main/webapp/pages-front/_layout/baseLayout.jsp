@@ -140,6 +140,10 @@ body {
 		<c:set var="ogTitle" value="Careers at CubeSoftTech" />
 		<c:set var="ogImage" value="https://www.cubesofttech.com/pages-front/img/redesign/careers/careers-why-work-with-us.jpg" />
 	</c:when>
+	<c:when test="${requestURI == '/careers/intern-review'}">
+		<c:set var="ogTitle" value="Intern Reviews - Cube SoftTech" />
+		<c:set var="ogImage" value="https://www.cubesofttech.com/pages-front/img/redesign/careers/careers-why-work-with-us.jpg" />
+	</c:when>
 	<c:when test="${requestURI == '/contacts'}">
 		<c:set var="ogTitle" value="Contact Us" />
 		<c:set var="ogImage" value="https://www.cubesofttech.com/pages-front/img/logo/cubesofttech.png" />

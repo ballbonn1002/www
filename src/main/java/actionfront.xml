@@ -107,4 +107,15 @@
             <result name="error" type="redirect">/</result>
         </action>
     </package>
+
+    <!-- Pages under /careers/*. Slashes in action names are off, so this uses its own namespace. -->
+    <package name="www-careers" namespace="/careers" extends="www">
+        <action name="intern-review" class="com.cubesofttech.action.CareersAction" method="internReview">
+            <result name="success" type="tiles">internReview</result>
+            <result name="redesign" type="tiles">internReview.redesign</result>
+            <result name="error" type="redirect">/careers</result>
+            <!-- Non-numeric ?page= fails int conversion and the workflow interceptor returns input. -->
+            <result name="input" type="redirect">/careers/intern-review</result>
+        </action>
+    </package>
 </struts>

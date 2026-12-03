@@ -18,6 +18,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.cubesofttech.dao.InternReviewDAO;
 import com.cubesofttech.dao.JobApplicationDAO;
 import com.cubesofttech.dao.JobDAO;
 import com.cubesofttech.model.Job;
@@ -44,9 +45,11 @@ public class CareersAction extends ActionSupport {
 	// Matches struts.multipart.maxSize in actionfront.xml.
 	private static final long MAX_RESUME_FILE_SIZE = 30_000_000L;
 	private static final String[] ALLOWED_RESUME_EXTENSIONS = { "pdf", "doc", "docx" };
+	// Intern review page: 3 rows of the 2-column card grid.
+	private static final int INTERN_REVIEW_PAGE_SIZE = 6;
+	// Sentinel for "..." in the pagination page-number list (same value as BlogAction.PAGE_ELLIPSIS).
+	private static final int PAGE_ELLIPSIS = -1;
 
-	// Also the LIMIT to use once buildMockTestimonials() is a real DAO query.
-	private static final int MAX_TESTIMONIALS = 6;
 
 	Logger log = Logger.getLogger(getClass());
 	HttpServletRequest request = ServletActionContext.getRequest();
@@ -57,6 +60,9 @@ public class CareersAction extends ActionSupport {
 
 	@Autowired
 	private JobApplicationDAO jobApplicationDAO;
+
+	@Autowired
+	private InternReviewDAO internReviewDAO;
 
 	@Autowired
 	private EmailService emailService;
@@ -74,6 +80,16 @@ public class CareersAction extends ActionSupport {
 	private String jobId;
 	// Job detail page's own URL, so sendEmailJob() can redirect back to it.
 	private String jobUrl;
+	// Intern review page number, 1-based; upper-bound clamp happens in internReview().
+	private int page = 1;
+
+	public int getPage() {
+		return page;
+	}
+
+	public void setPage(int page) {
+		this.page = page < 1 ? 1 : page;
+	}
 
 	public String getJobId() {
 		return jobId;
@@ -151,7 +167,7 @@ public class CareersAction extends ActionSupport {
 		try {
 			List<Job> jobList = jobDAO.findAllJobsWithPageUri();
 			request.setAttribute("jobList", jobList);
-			request.setAttribute("testimonials", buildMockTestimonials());
+			request.setAttribute("testimonials", loadTestimonials());
 			request.setAttribute("constant", constant);
 
 			String requestURI = RewriteFilter.getRequestURI(request);
@@ -165,67 +181,92 @@ public class CareersAction extends ActionSupport {
 		}
 	}
 
-	private List<Testimonial> buildMockTestimonials() {
-		List<Testimonial> testimonials = new ArrayList<Testimonial>();
-		testimonials.add(new Testimonial(
-				"Ram",
-				"Full Stack Developer",
-				"ถึงแม้ยังฝึกไม่ถึงเดือน แต่ผมได้เรียนรู้ Tool และ Framework ใหม่ๆ ได้ลองทำ Tutorial และ Exercise เพื่อต่อยอดในการทำงานจริง\r\n"
-				+ "\r\n"
-				+ "พี่เลี้ยง พี่ในทีม เป็นกันเองและใจดีมากครับ ช่วยให้คำแนะนำที่ดีเวลาติดปัญหา สามารถถามได้ตลอด\r\n"
-				+ "\r\n"
-				+ "สิ่งที่ได้รับจากการฝึกงานที่นี่ คือ ผมได้ทักษะการสื่อสารเป็นทีม การทำงานเป็นทีม เพื่อไปใช้ในการทำงานจริงในอนาคตครับ",
-				null));
-		testimonials.add(new Testimonial(
-				"Boom",
-				"Full Stack Developer",
-				"เป็นโอกาสที่ดีที่ได้ทำงานพัฒนาระบบที่ได้ใช้งานจริงภายในองค์กร ทำให้ได้เรียนรู้การเจอปัญหาจริงในการพัฒนาระบบ ขั้นตอนการทำงาน ที่ไม่เหมือนแค่ในห้องเรียน\r\n"
-				+ "\r\n"
-				+ "พี่เลี้ยงในทีมทุกคนใส่ใจ พร้อมช่วยเหลือ ให้คำแนะนำการใช้อุปกรณ์สำหรับพัฒนาระบบ สอนใช้เทคโนโลยีที่ใช้ในงาน เพื่อให้เราเรียนรู้ได้เต็มที่จากการฝึกงาน\r\n"
-				+ "\r\n"
-				+ "สิ่งที่ได้รับจากการฝึกงานที่นี่ คือ การได้ลองจับงานจริง การได้เข้าร่วมประชุม หาไอเดียในการพัฒนาระบบ ซึ่งเป็นโอกาสดี ทำให้เข้าใจบรรยากาศการทำงานจริง และทำให้พร้อมมากขึ้นสำหรับการทำงานในสายอาชีพนักพัฒนา",
-				null));
-		testimonials.add(new Testimonial(
-				"Jinny",
-				"Full Stack Developer",
-				"ตอนแรกยังไม่คุ้นเคยกับ Framework มีโอกาสได้เรียนรู้ผ่าน Tutorial ลองทำ Exercise ไปเรื่อยๆ ทั้งฝั่งของหน้าบ้านและหลังบ้าน ทำให้เข้าใจภาพรวมของการพัฒนาระบบที่มีผู้ใช้งานจริงๆ\r\n"
-				+ "\r\n"
-				+ "พี่เลี้ยงกับพี่ๆ ในทีมใจดีและเป็นกันเองมากค่ะ เวลาติดปัญหาก็สามารถถามได้ตลอด พี่ๆ พร้อมช่วยอธิบายแนะแนวทางให้ แถมยังเปิดโอกาสให้ได้ลองทำในสิ่งที่สนใจด้วยค่ะ\r\n"
-				+ "\r\n"
-				+ "สิ่งที่ได้รับจากการฝึกงานที่นี่ คือ ทักษะการค้นคว้าแก้ปัญหาด้วยตัวเอง และได้เห็นกระบวนการทำงานจริงในบริษัท ซึ่งเป็นประสบการณ์ที่มีค่าและช่วยให้พร้อมสำหรับการทำงานในอนาคตมากๆ ค่ะ",
-				null));
-		testimonials.add(new Testimonial(
-				"Oshi",
-				"Frontend Developer",
-				"การฝึกงานที่ Cube SoftTech เป็นประสบการณ์ที่ดี ท้าทายมากครับ ได้ลุยงานจริงทั้งฝั่ง Frontend และ Backend ทำให้เห็นภาพรวมของการทำงานแบบครบวงจรเลย\r\n"
-				+ "\r\n"
-				+ "พี่เลี้ยงก็น่ารักและเก่งมากๆ คอยสอนเทคนิคต่างๆ ให้คำแนะนำแบบเป็นกันเองสุดๆ ทำให้ผมกล้าถามเวลาที่ติดปัญหาเรื่องโค้ด กล้าลองผิดลองถูก\r\n"
-				+ "\r\n"
-				+ "สิ่งที่ได้รับจากการฝึกงานที่นี่ คือ ได้อัปสกิลการเขียนโปรแกรม ได้เรียนรู้วิธีการทำงานจริงร่วมกับทีมและระบบการทำงานของบริษัทด้วยครับ",
-				null));
-		testimonials.add(new Testimonial(
-				"Best",
-				"Full Stack Developer",
-				"เป็นประสบการณ์ที่ดีมากสำหรับผม เพราะได้มีโอกาสทำงานกับโปรเจกต์จริงและเรียนรู้เทคโนโลยีที่ใช้ในการพัฒนาซอฟต์แวร์จริงๆ\r\n"
-				+ "\r\n"
-				+ "พี่ๆ ในทีม พี่เลี้ยงให้คำแนะนำดีมาก เวลามีปัญหาหรือข้อสงสัยสามารถถามได้ตลอด\r\n"
-				+ "\r\n"
-				+ "สิ่งที่ได้รับจากการฝึกงานที่นี่ คือ แม้ว่าผมจะเพิ่งเริ่มฝึกงานได้ไม่นาน แต่ผมก็ได้รับความรู้ มุมมองเกี่ยวกับการทำงานจริงมากขึ้น ทั้งเทคโนโลยีที่ใช้ในการพัฒนาระบบ แนวทางการทำงานในองค์กร เป็นประสบการณ์ที่ดีและเป็นประโยชน์ต่อการพัฒนาตัวเองต่อไปในอนาคต",
-				null));
-		testimonials.add(new Testimonial(
-				"Team",
-				"Full Stack Developer",
-				"ผมได้เรียนรู้การใช้งาน Tool และ Framework ใหม่ๆ ได้ลองเขียนระบบจริง ทำให้ได้เรียนรู้โครงสร้างระบบต่างๆ\r\n"
-				+ "\r\n"
-				+ "พี่เลี้ยงทุกคนเป็นกันเอง คอยให้คำแนะนำและแบ่งปันเทคนิคต่างๆ ตลอด ทำให้ผมสามารถพัฒนาทักษะของตัวเองได้อย่างต่อเนื่อง\r\n"
-				+ "\r\n"
-				+ "สิ่งที่ได้รับจากการฝึกงานที่นี่ คือ ได้เรียนรู้การวางแผนงาน การแก้ไขปัญหาที่เกิดขึ้นระหว่างการพัฒนาระบบจริง ช่วยสร้างความมั่นใจในการก้าวเข้าสู่การทำงานในอนาคตครับ",
-				null));
+	public String internReview() {
+		try {
+			List<Testimonial> all = loadTestimonials();
+			int totalPages = (int) Math.max(1, Math.ceil(all.size() / (double) INTERN_REVIEW_PAGE_SIZE));
+			// Out-of-range page falls back to the last valid one.
+			if (page > totalPages) {
+				page = totalPages;
+			}
+			int from = (page - 1) * INTERN_REVIEW_PAGE_SIZE;
+			int to = Math.min(from + INTERN_REVIEW_PAGE_SIZE, all.size());
 
-		if (testimonials.size() > MAX_TESTIMONIALS) {
-			return testimonials.subList(0, MAX_TESTIMONIALS);
+			request.setAttribute("testimonials", all.subList(from, to));
+			request.setAttribute("currentPage", page);
+			request.setAttribute("totalPages", totalPages);
+			request.setAttribute("pageNumbers", buildPageNumbers(page, totalPages));
+			request.setAttribute("constant", constant);
+
+			// Distinct <title> per page beyond 1, same as BlogAction.
+			if (page > 1) {
+				request.setAttribute("title", " - หน้า " + page);
+			}
+
+			String requestURI = RewriteFilter.getRequestURI(request);
+			request.setAttribute("requestURI", requestURI);
+
+			return isRedesignPreviewEnabled() ? REDESIGN : SUCCESS;
+		} catch (Exception e) {
+			log.error("Failed to load intern review page", e);
+			return ERROR;
+		}
+	}
+
+	/** Page 1, current page's neighbors, and the last page; rest collapse to PAGE_ELLIPSIS. Mirrors BlogAction. */
+	private List<Integer> buildPageNumbers(int currentPage, int totalPages) {
+		List<Integer> pages = new ArrayList<Integer>();
+		if (totalPages <= 1) {
+			pages.add(1);
+			return pages;
+		}
+
+		int windowStart = Math.max(2, currentPage - 1);
+		int windowEnd = Math.min(totalPages - 1, currentPage + 1);
+
+		pages.add(1);
+		if (windowStart > 2) {
+			pages.add(PAGE_ELLIPSIS);
+		}
+		for (int p = windowStart; p <= windowEnd; p++) {
+			pages.add(p);
+		}
+		if (windowEnd < totalPages - 1) {
+			pages.add(PAGE_ELLIPSIS);
+		}
+		pages.add(totalPages);
+		return pages;
+	}
+
+	private List<Testimonial> loadTestimonials() {
+		List<Testimonial> testimonials = new ArrayList<Testimonial>();
+		try {
+			List<Map<String, Object>> rows = internReviewDAO.findPublished();
+			if (rows == null) {
+				return testimonials;
+			}
+			for (Map<String, Object> row : rows) {
+				String path = toTrimmedString(row.get("path"));
+				String avatarSrc = path == null ? null : constant.getImgContext() + path;
+				testimonials.add(new Testimonial(
+						toTrimmedString(row.get("display_name")),
+						toTrimmedString(row.get("position_name")),
+						toTrimmedString(row.get("review")),
+						avatarSrc,
+						toTrimmedString(row.get("university"))));
+			}
+		} catch (Exception e) {
+			log.error("Failed to load intern reviews", e);
 		}
 		return testimonials;
+	}
+
+	private static String toTrimmedString(Object value) {
+		if (value == null) {
+			return null;
+		}
+		String s = value.toString().trim();
+		return s.isEmpty() ? null : s;
 	}
 
 	private boolean isRedesignPreviewEnabled() {

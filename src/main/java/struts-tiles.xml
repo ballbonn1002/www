@@ -85,6 +85,18 @@
         <put-attribute name="body" value="/pages-front-redesign/careers/careers.jsp" />
     </definition>
 
+    <!-- No legacy design for this page; both results use the redesign body. -->
+    <definition name="internReview" extends="frontBaseLayout">
+        <put-attribute name="title" value="Intern Reviews" />
+        <put-attribute name="body" value="/pages-front-redesign/careers/intern_review.jsp" />
+    </definition>
+
+    <!-- internal redesign preview - selected by CareersAction -->
+    <definition name="internReview.redesign" extends="frontBaseLayout">
+        <put-attribute name="title" value="Intern Reviews" />
+        <put-attribute name="body" value="/pages-front-redesign/careers/intern_review.jsp" />
+    </definition>
+
     <definition name="jobDetail" extends="frontBaseLayout">
         <put-attribute name="title" value="Job Details" />
         <put-attribute name="body" value="/pages-front/careers/detail.jsp" />

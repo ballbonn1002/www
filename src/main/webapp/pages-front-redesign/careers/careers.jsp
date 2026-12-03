@@ -161,6 +161,12 @@
 	padding: 96px 0;
 }
 
+.careers-testimonial__more {
+	display: flex;
+	justify-content: center;
+	margin-top: 32px;
+}
+
 /* Same card-carousel pattern as blog_detail.jsp, own theme color. */
 .card-carousel {
 	position: relative;
@@ -356,6 +362,83 @@
 	}
 }
 
+body.intern-review-open,
+body.intern-review-open .fixed-top,
+.intern-review-modal {
+	padding-right: 0 !important;
+}
+
+.intern-review-modal .modal-dialog {
+	max-width: 640px;
+}
+
+.intern-review-modal .modal-content {
+	border: 0;
+	border-radius: 20px;
+	overflow: hidden;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.intern-review-modal .modal-header {
+	align-items: center;
+	gap: 14px;
+	padding: 24px 32px 20px;
+	border-bottom: 2px solid #EDEDED;
+}
+
+.intern-review-modal .modal-header .testimonial-card__avatar-ring {
+	flex-shrink: 0;
+}
+
+.intern-review-modal__meta {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1;
+}
+
+.intern-review-modal .modal-title {
+	color: #1A1A1A;
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.intern-review-modal__position {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--brand-red);
+}
+
+.intern-review-modal__university {
+	font-size: 13px;
+	color: #7A7A7A;
+}
+
+.intern-review-modal .modal-header .close {
+	align-self: flex-start;
+	margin: 0;
+	opacity: 1;
+	color: #3F3F3F;
+	text-shadow: none;
+}
+
+.intern-review-modal .modal-header .close:hover {
+	color: var(--brand-red);
+}
+
+.intern-review-modal .modal-body {
+	padding: 24px 32px 32px;
+}
+
+.intern-review-modal__quote {
+	margin: 0;
+	font-size: 16px;
+	line-height: 1.75;
+	color: #5A5A5A;
+	white-space: pre-line;
+}
+
 /* Phone width drops the label to just the arrow, matches blog.css's pattern. */
 @media screen and (max-width: 575px) {
 	.careers-position__button-text {
@@ -490,6 +573,7 @@
 	</div>
 </section>
 
+<c:if test="${not empty testimonials}">
 <section class="careers-testimonial">
 	<div class="careers-section-heading" data-aos="fade-up">
 		<h2 class="careers-section-heading__title">What Our Interns Say</h2>
@@ -503,10 +587,12 @@
 			<i class="bi bi-chevron-left"></i>
 		</button>
 		<div class="card-carousel__track">
-			<c:forEach var="t" items="${testimonials}" varStatus="tStatus">
+			<c:forEach var="t" items="${testimonials}" varStatus="tStatus" end="5">
 				<comp:testimonialCard delay="${tStatus.index * 60}"
 					quote="${t.quote}" name="${t.name}" position="${t.position}"
-					avatarSrc="${t.avatarSrc}" avatarAlt="${t.name} - ${t.position}" />
+					avatarSrc="${t.avatarSrc}" avatarAlt="${t.name} - ${t.position}"
+					university="${t.university}"
+					readMoreTarget="#internReviewModal" />
 			</c:forEach>
 		</div>
 		<button type="button"
@@ -515,7 +601,35 @@
 			<i class="bi bi-chevron-right"></i>
 		</button>
 	</div>
+	<div class="careers-testimonial__more">
+		<a class="careers-position__button" href="/careers/intern-review"><span>View More</span>
+			<span aria-hidden="true">&rarr;</span>
+		</a>
+	</div>
 </section>
+
+<div class="modal fade intern-review-modal" id="internReviewModal" tabindex="-1"
+	role="dialog" aria-labelledby="internReviewModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<div class="testimonial-card__avatar-ring" data-review-avatar></div>
+				<div class="intern-review-modal__meta">
+					<h5 class="modal-title" id="internReviewModalLabel" data-review-name></h5>
+					<span class="intern-review-modal__position" data-review-position></span>
+					<span class="intern-review-modal__university" data-review-university></span>
+				</div>
+				<button type="button" class="close" data-dismiss="modal" aria-label="ปิด">
+					<span aria-hidden="true">&times;</span>
+				</button>
+			</div>
+			<div class="modal-body">
+				<p class="intern-review-modal__quote" data-review-quote></p>
+			</div>
+		</div>
+	</div>
+</div>
+</c:if>
 
 <section class="careers-positions" id="open-positions">
 	<div class="careers-section-heading" data-aos="fade-up">
@@ -639,6 +753,9 @@
 				var autoAdvanceId = null;
 
 				function autoAdvance() {
+					if (document.body.classList.contains('modal-open')) {
+						return;
+					}
 					var maxScrollLeft = track.scrollWidth - track.clientWidth;
 					if (maxScrollLeft <= 1) {
 						return;
@@ -673,4 +790,64 @@
 				carousel.addEventListener('focusout', startAutoAdvance);
 				startAutoAdvance();
 			});
+
+	(function() {
+		function markOverflow() {
+			document.querySelectorAll('.testimonial-card').forEach(function(card) {
+				var quote = card.querySelector('.testimonial-card__quote');
+				var more = card.querySelector('.testimonial-card__more');
+				if (!quote || !more) {
+					return;
+				}
+				card.classList.remove('is-truncated');
+				card.classList.toggle('is-truncated',
+						quote.scrollHeight > quote.clientHeight + 1);
+			});
+		}
+
+		var resizeTimer = null;
+		window.addEventListener('resize', function() {
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(markOverflow, 150);
+		});
+		window.addEventListener('load', markOverflow);
+
+		document.addEventListener('DOMContentLoaded', function() {
+			markOverflow();
+			if (!window.jQuery) {
+				return;
+			}
+			jQuery('#internReviewModal').on('hidden.bs.modal', function() {
+				document.body.classList.remove('intern-review-open');
+			});
+			jQuery('#internReviewModal').on('show.bs.modal', function(e) {
+				document.body.classList.add('intern-review-open');
+				var card = e.relatedTarget ? jQuery(e.relatedTarget).closest('.testimonial-card')[0] : null;
+				if (!card) {
+					return;
+				}
+				var modal = this;
+				function text(selector) {
+					var el = card.querySelector(selector);
+					return el ? el.textContent : '';
+				}
+				modal.querySelector('[data-review-name]').textContent = text('.testimonial-card__name');
+				modal.querySelector('[data-review-position]').textContent = text('.testimonial-card__position');
+				var university = text('.testimonial-card__university');
+				var universityEl = modal.querySelector('[data-review-university]');
+				universityEl.textContent = university;
+				universityEl.hidden = !university;
+				modal.querySelector('[data-review-quote]').textContent = text('.testimonial-card__quote');
+
+				var avatarSlot = modal.querySelector('[data-review-avatar]');
+				while (avatarSlot.firstChild) {
+					avatarSlot.removeChild(avatarSlot.firstChild);
+				}
+				var avatar = card.querySelector('.testimonial-card__avatar');
+				if (avatar) {
+					avatarSlot.appendChild(avatar.cloneNode(true));
+				}
+			});
+		});
+	})();
 </script>
