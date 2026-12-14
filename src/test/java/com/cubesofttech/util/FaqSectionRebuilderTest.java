@@ -82,6 +82,19 @@ public class FaqSectionRebuilderTest {
 	}
 
 	@Test
+	public void numberedQuestionStartingWithQWord_keepsTheQ() {
+		String html = "<h2>FAQ</h2>"
+				+ "<h3>2. Quantum Computer สามารถถอดรหัส RSA ได้แล้วหรือยัง?</h3><p>ยังไม่ได้</p>"
+				+ "<h3>Q3: Quick start ทำอย่างไร?</h3><p>ดูคู่มือ</p>";
+
+		Elements items = rebuild(html);
+
+		Assert.assertEquals(items.size(), 2);
+		Assert.assertEquals(items.get(0).select(".faq-question").text(), "Quantum Computer สามารถถอดรหัส RSA ได้แล้วหรือยัง?");
+		Assert.assertEquals(items.get(1).select(".faq-question").text(), "Quick start ทำอย่างไร?");
+	}
+
+	@Test
 	public void questionWordMidSentenceInAnswer_doesNotSplitIntoNewItem() {
 		String html = "<h2>FAQ</h2>"
 				+ "<div class=\"faq-item\">"

@@ -18,10 +18,10 @@ final class FaqSectionRebuilder {
 
 	private static final Pattern LEADING_QA_LABEL = Pattern.compile(
 	        "^(?:"
-	        + "[qQ]\\s*\\d*\\s*[:.)\\-]?\\s*"                    // Q, Q1, Q1:, Q1 :, Q:, Q1)
+	        + "[qQ](?=[\\s\\d:：.)\\-]|$)(?!-\\p{L})\\s*-?\\s*\\d*\\s*[:：.)\\-]?\\s*"
 	        + "|\\(\\d+\\)\\s*"
-	        + "|\\d+[.)\\-]\\s*"
-	        + "|[๐-๙]+[.)\\-]\\s*"
+	        + "|\\d+[.)\\-](?!\\p{N})\\s*"
+	        + "|[๐-๙]+[.)\\-](?!\\p{N})\\s*"
 	        + "|คำถามที่\\s*\\d*\\s*[:.]?\\s*(?=\\d|[:.]|\\s|$)" // ต้องตามด้วยเลข/colon/space/จบสตริงเท่านั้น
 	        + ")+",
 	        Pattern.CASE_INSENSITIVE);
